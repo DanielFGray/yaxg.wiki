@@ -7,10 +7,28 @@ by [@DanielFGray](/DanielFGray)
 
 declare -r file="$1"
 
+# some helper functions
+in_term() {
+  [[ -t 0 || -p /dev/stdin ]]
+}
+
 ask() {
-  read -r -n1 -p "$* " ans
-  printf '\n'
-  [[ ${ans^} == Y* ]]
+  if in_term; then
+    read -r -n1 -p "$* " ans
+    printf '\n'
+    [[ ${ans^} == Y* ]]
+  else
+    zenity --question --text="$*" 2> /dev/null
+  fi
+}
+
+info() {
+  if in_term; then
+    printf '%s\n' "$*"
+  else
+    url_as_anchor=$(sed -r 's|https://[a-zA-Z0-9?=%/_.:,;~@!#$&()*+-]+|<a href="\0">\0</a>|' <<< "$*")
+    zenity --info --text="$url_as_anchor" 2> /dev/null
+  fi
 }
 
 # optimize
@@ -24,10 +42,9 @@ else
 fi
 
 # upload
-[[ -f "$file" ]] && if ask 'Upload to teknik?'; then
-  # https://raw.githubusercontent.com/DanielFGray/dotfiles/master/local/bin/tekup
-  tekup "$file"
-else
-  rm -i "$file"
+if [[ -f "$file" ]]; then
+  # https://github.com/DanielFGray/tekup/
+  ask 'Upload to teknik?' && info "$(tekup "$file")"
+  ask "Delete $file?" && rm "$file"
 fi
 ```
