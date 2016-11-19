@@ -43,8 +43,7 @@ fi
 
 # upload
 if [[ -f "$file" ]]; then
-  # https://github.com/DanielFGray/tekup/
-  ask 'Upload to teknik?' && info "$(tekup "$file")"
-  ask "Delete $file?" && rm "$file"
+  ask 'Upload to teknik?' && info "$(tekup "$file")" # https://github.com/DanielFGray/tekup/
+  # ask "Delete $file?" && rm "$file" # this might get annoying
 fi
 ```
