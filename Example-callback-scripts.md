@@ -7,32 +7,62 @@ by [@DanielFGray](/DanielFGray)
 
 declare -r file="$1"
 
-# some helper functions
+declare -r c_red=$(tput setaf 1)
+declare -r c_blue=$(tput setaf 4)
+declare -r c_reset=$(tput sgr0)
+
 in_term() {
   [[ -t 0 || -p /dev/stdin ]]
+}
+
+has() {
+  local verbose
+  if [[ $1 = '-v' ]]; then
+    verbose=1
+    shift
+  fi
+  for c; do c="${c%% *}"
+    if ! command -v "$c" &> /dev/null; then
+      (( "$verbose" > 0 )) && err "$c not found"
+      return 1
+    fi
+  done
+}
+
+err() {
+  if in_term; then
+    printf "${c_red}%s${c_reset}\n" "$*" >&2
+  else
+    notify-send 'yaxg: error' "$*"
+    # zenity --error --text="$*"
+  fi
+}
+
+die() {
+  [[ -n "$1" ]] && err "$1"
+  exit 1
 }
 
 ask() {
   if in_term; then
     read -r -n1 -p "$* " ans
     printf '\n'
-    [[ ${ans^} == Y* ]]
+    [[ ${ans^} = Y* ]]
   else
-    zenity --question --text="$*" 2> /dev/null
-  fi
-}
-
-info() {
-  if in_term; then
-    printf '%s\n' "$*"
-  else
-    url_as_anchor=$(sed -r 's|https://[a-zA-Z0-9?=%/_.:,;~@!#$&()*+-]+|<a href="\0">\0</a>|' <<< "$*")
-    zenity --info --text="$url_as_anchor" 2> /dev/null
+    has zenity && zenity --question --text="$*" 2> /dev/null
   fi
 }
 
 # optimize
-[[ "$file" =~ png$ ]] && optipng "$file"
+if [[ "$file" =~ png$ ]]; then
+  printf -v str 'optimizing %s' "$file"
+  if in_term; then
+    echo "$str"
+  else
+    notify-send 'yaxg' "$str"
+  fi
+  optipng -q "$file"
+fi
 
 # preview
 if [[ "$file" =~ webm$ ]]; then
@@ -43,7 +73,16 @@ fi
 
 # upload
 if [[ -f "$file" ]]; then
-  ask 'Upload to teknik?' && info "$(tekup "$file")" # https://github.com/DanielFGray/tekup/
-  # ask "Delete $file?" && rm "$file" # this might get annoying
+  if has tekup && ask 'Upload to teknik?'; then
+    upload=$(tekup "$file")
+    if in_term; then
+      printf '%s\n' "$upload"
+    else
+      notify-send 'yaxg' "$upload\nurl saved to clipboard"
+      url=$(grep -oP 'https://[[:alnum:]?=%/_.:,;~@!#$&()*+-]+' <<< "$upload")
+      xclip -r <<< "$url"
+    fi
+  fi
+  # ask "Delete $file?" && rm "$file"
 fi
 ```
