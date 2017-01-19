@@ -7,9 +7,10 @@ by [@DanielFGray](/DanielFGray)
 
 declare -r file="$1"
 
-declare -r c_red=$(tput setaf 1)
-declare -r c_blue=$(tput setaf 4)
-declare -r c_reset=$(tput sgr0)
+declare -A colors
+colors[red]=$(tput setaf 1)
+colors[blue]=$(tput setaf 4)
+colors[reset]=$(tput sgr0)
 
 in_term() {
   [[ -t 0 || -p /dev/stdin ]]
@@ -29,12 +30,19 @@ has() {
   done
 }
 
+info() {
+  if in_term; then
+    printf '%s\n' "$*" >&2
+  else
+    notify-send 'yaxg' "$*"
+  fi
+}
+
 err() {
   if in_term; then
-    printf "${c_red}%s${c_reset}\n" "$*" >&2
+    printf "%s%s%s\n" "${colors[red]}" "${colors[reset]}\n" "$*" >&2
   else
-    notify-send 'yaxg: error' "$*"
-    # zenity --error --text="$*"
+    notify-send -u critical 'yaxg: error' "$*"
   fi
 }
 
@@ -49,18 +57,14 @@ ask() {
     printf '\n'
     [[ ${ans^} = Y* ]]
   else
-    has zenity && zenity --question --text="$*" 2> /dev/null
+    zenity --title='yaxg' --question --text="$*" 2> /dev/null
   fi
 }
 
 # optimize
 if [[ "$file" =~ png$ ]]; then
   printf -v str 'optimizing %s' "$file"
-  if in_term; then
-    echo "$str"
-  else
-    notify-send 'yaxg' "$str"
-  fi
+  info "$str"
   optipng -q "$file"
 fi
 
@@ -75,13 +79,9 @@ fi
 if [[ -f "$file" ]]; then
   if has tekup && ask 'Upload to teknik?'; then
     upload=$(tekup "$file")
-    if in_term; then
-      printf '%s\n' "$upload"
-    else
-      notify-send 'yaxg' "$upload\nurl saved to clipboard"
-      url=$(grep -oP 'https://[[:alnum:]?=%/_.:,;~@!#$&()*+-]+' <<< "$upload")
-      xclip -r <<< "$url"
-    fi
+    info "$upload"
+    url=$(command grep -m1 -oP 'https://[[:alnum:]?=%/_.:,;~@!#$&()*+-]+' <<< "$upload")
+    xclip -r <<< "$url"
   fi
   # ask "Delete $file?" && rm "$file"
 fi
