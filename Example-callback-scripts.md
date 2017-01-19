@@ -5,8 +5,13 @@ by [@DanielFGray](/DanielFGray)
 ``` bash
 #!/usr/bin/env bash
 
-declare -r file="$1"
+# https://github.com/DanielFGray/yaxg/wiki/Example-callback-scripts
 
+declare -r default_preview='mirage'
+declare -r webm_preview='firefox'
+declare -r upload_script='tekup'
+
+declare -r file="$1"
 declare -A colors
 colors[red]=$(tput setaf 1)
 colors[blue]=$(tput setaf 4)
@@ -62,25 +67,24 @@ ask() {
 }
 
 # optimize
-if [[ "$file" =~ png$ ]]; then
-  printf -v str 'optimizing %s' "$file"
-  info "$str"
+if has optipng && [[ "$file" =~ png$ ]]; then
+  info "optimizing $file"
   optipng -q "$file"
 fi
 
 # preview
 if [[ "$file" =~ webm$ ]]; then
-  firefox "$file" 2> /dev/null
+  $webm_preview "$file" 2> /dev/null
 else
-  mirage "$file" 2> /dev/null
+  $default_preview "$file" 2> /dev/null
 fi
 
 # upload
 if [[ -f "$file" ]]; then
-  if has tekup && ask 'Upload to teknik?'; then
-    upload=$(tekup "$file")
-    info "$upload"
-    url=$(command grep -m1 -oP 'https://[[:alnum:]?=%/_.:,;~@!#$&()*+-]+' <<< "$upload")
+  if ask "Upload with ${upload_script%% *}?"; then
+    response=$($upload_script "$file")
+    info "$response"
+    url=$(command grep -m1 -oP 'https://[[:alnum:]?=%/_.:,;~@!#$&()*+-]+' <<< "$response")
     xclip -r <<< "$url"
   fi
   # ask "Delete $file?" && rm "$file"
