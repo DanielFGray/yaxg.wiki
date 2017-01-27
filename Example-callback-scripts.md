@@ -8,7 +8,7 @@ by [@DanielFGray](/DanielFGray)
 # https://github.com/DanielFGray/yaxg/wiki/Example-callback-scripts
 
 declare -r default_preview='mirage'
-declare -r webm_preview='firefox'
+declare -r webm_preview='mpv --loop=inf --fullscreen --video-unscaled=downscale-big'
 declare -r upload_script='tekup'
 
 declare -r file="$1"
@@ -45,7 +45,7 @@ info() {
 
 err() {
   if in_term; then
-    printf "%s%s%s\n" "${colors[red]}" "${colors[reset]}\n" "$*" >&2
+    printf "${colors[red]}%s${colors[reset]}\n" "$*" >&2
   else
     notify-send -u critical 'yaxg: error' "$*"
   fi
